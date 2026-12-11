@@ -108,7 +108,9 @@ public enum DXFReader {
         // numbers and ASCII names, so lossy UTF-8 decoding is fine.
         let text = String(decoding: data, as: UTF8.self)
         lines.reserveCapacity(data.count / 6)
-        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+        // Swift treats CRLF as one Character that is not equal to "\n", so match it too
+        // (CorelDRAW and AutoCAD write CRLF files).
+        for line in text.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "\n" || $0 == "\r\n" }) {
             lines.append(line)
         }
         var tags: [Tag] = []

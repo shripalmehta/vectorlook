@@ -71,7 +71,8 @@ targets:
             QLIsDataBasedPreview: true
             QLSupportsSearchableItems: false
             QLSupportedContentTypes: [com.autodesk.dxf, com.autodesk.autocad.dxf, image.vnd.dxf,
-                                      com.corel.cdr, com.corel.coreldraw.cdr, com.corel.coreldraw.document]
+                                      com.corel.cdr, com.corel.coreldraw.cdr, com.corel.coreldraw.document,
+                                      com.corel.coreldraw.graphic.cdr, com.apple.disk-image-cdr]
     entitlements:
       path: PreviewExtension/PreviewExtension.entitlements
       properties:
@@ -95,7 +96,8 @@ targets:
           NSExtensionAttributes:
             QLThumbnailMinimumDimension: 0
             QLSupportedContentTypes: [com.autodesk.dxf, com.autodesk.autocad.dxf, image.vnd.dxf,
-                                      com.corel.cdr, com.corel.coreldraw.cdr, com.corel.coreldraw.document]
+                                      com.corel.cdr, com.corel.coreldraw.cdr, com.corel.coreldraw.document,
+                                      com.corel.coreldraw.graphic.cdr, com.apple.disk-image-cdr]
     entitlements:
       path: ThumbnailExtension/ThumbnailExtension.entitlements
       properties:

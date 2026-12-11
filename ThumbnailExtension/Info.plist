@@ -32,6 +32,8 @@
 				<string>com.corel.cdr</string>
 				<string>com.corel.coreldraw.cdr</string>
 				<string>com.corel.coreldraw.document</string>
+				<string>com.corel.coreldraw.graphic.cdr</string>
+				<string>com.apple.disk-image-cdr</string>
 			</array>
 			<key>QLThumbnailMinimumDimension</key>
 			<integer>0</integer>

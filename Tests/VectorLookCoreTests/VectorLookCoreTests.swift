@@ -19,6 +19,16 @@ final class VectorLookCoreTests: XCTestCase {
         XCTAssertTrue(d.polylines.contains { $0.color == RGB(1, 0, 0) }, "layer colour applied")
     }
 
+    func testCRLFLineEndings() throws {
+        let lf = try String(contentsOf: fixture("mixed.dxf"), encoding: .utf8)
+            .replacingOccurrences(of: "\r\n", with: "\n")
+        let crlf = lf.replacingOccurrences(of: "\n", with: "\r\n")
+        let a = try DXFReader.read(data: Data(lf.utf8))
+        let b = try DXFReader.read(data: Data(crlf.utf8))
+        XCTAssertEqual(a.polylines.count, b.polylines.count)
+        XCTAssertEqual(a.drawnCounts, b.drawnCounts)
+    }
+
     func testBulgeIsSemicircleBelowChord() {
         let e = DXFReader.Emitter(doc: .init())
         let pts = e.bulgeArc(Vec2(0, 0), Vec2(20, 0), 1)
