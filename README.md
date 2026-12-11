@@ -1,0 +1,100 @@
+# VectorLook: Quick Look for DXF and CorelDRAW files
+
+A small macOS app that adds:
+
+- **Spacebar previews** for `.dxf` and `.cdr` files in Finder, Mail, open dialogs and anywhere Quick Look works.
+- **Finder thumbnails** (icon view, gallery view, column previews) for the same files.
+
+Requires macOS 13 Ventura or newer and Xcode (free, from the App Store) to build.
+No Apple developer account is needed.
+
+## Install
+
+```bash
+cd VectorLook
+./build.sh
+```
+
+The script builds the app, copies it to `~/Applications/VectorLook.app`, registers the two
+Quick Look extensions and resets the Quick Look cache. Then select a `.dxf` or `.cdr` in
+Finder and press Space.
+
+If previews don't appear:
+
+1. Open **System Settings → General → Login Items & Extensions**, scroll to
+   **Quick Look** (or *Extensions → Quick Look* on macOS 13), and turn on
+   *VectorLook Preview* and *VectorLook Thumbnail*.
+2. Run `qlmanage -r && qlmanage -r cache` in Terminal, then relaunch Finder
+   (Option-right-click the Finder icon → Relaunch).
+3. Check which type macOS gives your file: `mdls -name kMDItemContentType file.dxf`.
+   If it's not one of the types in `project.yml` → `QLSupportedContentTypes`, add it to
+   both extension lists and run `./build.sh` again (install XcodeGen with
+   `brew install xcodegen` so the project is regenerated).
+
+You can also test from Terminal:
+
+```bash
+qlmanage -p ~/path/diwali_01.dxf                  # preview window
+qlmanage -t -s 512 -o /tmp ~/path/diwali_01.dxf   # writes a thumbnail PNG to /tmp
+```
+
+To uninstall: delete `~/Applications/VectorLook.app` and run `qlmanage -r`.
+
+## What it shows
+
+### DXF
+
+The DXF is drawn as thin (hairline-style) strokes on white, in each layer's colour,
+fitted to the window. The preview is a vector PDF, so zooming in stays sharp. A caption
+gives the file name, real size from the drawing units (e.g. `26.25 × 25.38 mm`), path count, and
+any entity types it couldn't draw.
+
+Drawn: `LINE`, `LWPOLYLINE` (including bulge arcs), `POLYLINE` (2D/3D), `CIRCLE`, `ARC`,
+`ELLIPSE`, `SPLINE` (NURBS control points or fit points), `SOLID`/`TRACE`/`3DFACE`
+outlines, `INSERT` (nested blocks with scale, rotation, mirroring and arrays) and
+`DIMENSION` geometry. Layers that are off or frozen are hidden; paper space is ignored.
+
+Not drawn: `TEXT`, `MTEXT`, `HATCH` fills, `IMAGE`, 3D meshes. Binary DXF isn't supported
+(ASCII DXF, the usual kind, is).
+
+### CDR (CorelDRAW)
+
+There is no public CorelDRAW renderer, so VectorLook shows the **preview image CorelDRAW
+saves inside every .cdr**:
+
+- CorelDRAW X4 and newer (`.cdr` is a zip): `metadata/thumbnails/thumbnail.bmp`.
+- CorelDRAW 3 to X3 (RIFF format): the `DISP` thumbnail chunk.
+
+That image is low resolution (often around 256 px), so the preview is a faithful
+"what's in this file" view, not a zoomable vector. The caption shows the CorelDRAW version
+the file was saved with. Files saved without a thumbnail show a short message instead,
+and Finder keeps the normal icon.
+
+## Project layout
+
+```
+project.yml                 XcodeGen spec (VectorLook.xcodeproj is generated from it)
+VectorLook.xcodeproj        ready to open in Xcode
+build.sh                    build + install + register
+App/                        host app (a single info window) + UTI declarations
+PreviewExtension/           QLPreviewProvider → one-page PDF
+ThumbnailExtension/         QLThumbnailProvider → CoreGraphics drawing
+Shared/Renderer.swift       CoreGraphics drawing used by both extensions
+Sources/VectorLookCore/     platform-independent parsers (DXF, CDR, ZIP, DEFLATE)
+Sources/vlcheck/            command-line checker: DXF → SVG, CDR → thumbnail
+Tests/                      unit tests + small DXF/CDR fixtures
+```
+
+The parsers have no dependencies and also build on Linux, so they can be tested without a Mac:
+
+```bash
+swift test
+swift run vlcheck diwali_01.dxf out.svg     # summary + SVG of what the preview will draw
+swift run vlcheck design.cdr thumb.bmp      # pull out a CDR's embedded preview
+```
+
+## Sharing it with other Macs
+
+The build is signed "to run locally", which is fine on the Mac that built it. To hand the
+app to someone else, set your Apple Developer team in `project.yml` (`DEVELOPMENT_TEAM`,
+`CODE_SIGN_STYLE: Automatic`), archive in Xcode and notarize it.
