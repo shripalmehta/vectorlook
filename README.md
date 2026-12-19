@@ -99,7 +99,8 @@ and Finder keeps the normal icon.
 project.yml                 XcodeGen spec (VectorLook.xcodeproj is generated from it)
 VectorLook.xcodeproj        ready to open in Xcode
 build.sh                    build + install + register (from source)
-.github/workflows/          release build on version tags
+.github/workflows/          release build when VERSION changes
+VERSION                     current release number
 App/                        host app (a single info window) + UTI declarations
 PreviewExtension/           QLPreviewProvider → one-page PDF
 ThumbnailExtension/         QLThumbnailProvider → CoreGraphics drawing
@@ -119,12 +120,9 @@ swift run vlcheck design.cdr thumb.bmp      # pull out a CDR's embedded preview
 
 ## Releasing a new version
 
-Push a version tag. GitHub Actions builds a universal (Apple silicon + Intel) app, zips it
-and attaches it to a GitHub release:
-
-```bash
-git tag v1.0.1 && git push origin v1.0.1
-```
+Change the number in the `VERSION` file (for example to `1.0.1`) and push to `main`.
+GitHub Actions builds a universal (Apple silicon + Intel) app, zips it and publishes it as
+release `v1.0.1`.
 
 Then update `version` and `sha256` in `Casks/vectorlook.rb` in
 [shripalmehta/homebrew-tap](https://github.com/shripalmehta/homebrew-tap). The checksum is

@@ -1,10 +1,13 @@
 name: Build and release
 
-# Push a tag like v1.0.0 to build VectorLook.app (universal: Apple silicon + Intel),
-# zip it, and attach it to a GitHub release. The Homebrew cask downloads that zip.
+# To release: change the number in the VERSION file and push to main. This builds
+# VectorLook.app (universal: Apple silicon + Intel), zips it, and publishes it as
+# GitHub release v<VERSION>, which the Homebrew cask downloads.
+# Pushes that don't change VERSION, or a VERSION that is already released, publish nothing.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: [VERSION]
   workflow_dispatch:
 
 permissions:
@@ -21,8 +24,7 @@ jobs:
 
       - name: Build app
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          [[ "$GITHUB_REF_TYPE" == "tag" ]] || VERSION="0.0.0-dev"
+          VERSION="$(tr -d '[:space:]' < VERSION)"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           xcodebuild -project VectorLook.xcodeproj -scheme VectorLook -configuration Release \
             -derivedDataPath build -quiet \
@@ -42,10 +44,13 @@ jobs:
           path: VectorLook-*.zip*
 
       - name: Publish release
-        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "Release v$VERSION already exists; nothing to publish."
+            exit 0
+          fi
           {
             echo "Quick Look previews and Finder thumbnails for DXF and CorelDRAW (.cdr) files."
             echo
@@ -55,5 +60,5 @@ jobs:
             echo
             echo "The app isn't notarized, so macOS needs a one-time OK the first time. See the README."
           } > notes.md
-          gh release create "$GITHUB_REF_NAME" "VectorLook-$VERSION.zip" "VectorLook-$VERSION.zip.sha256" \
+          gh release create "v$VERSION" --target "$GITHUB_SHA" "VectorLook-$VERSION.zip" "VectorLook-$VERSION.zip.sha256" \
             --title "VectorLook $VERSION" --notes-file notes.md
