@@ -1,0 +1,59 @@
+name: Build and release
+
+# Push a tag like v1.0.0 to build VectorLook.app (universal: Apple silicon + Intel),
+# zip it, and attach it to a GitHub release. The Homebrew cask downloads that zip.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tests
+        run: swift test
+
+      - name: Build app
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          [[ "$GITHUB_REF_TYPE" == "tag" ]] || VERSION="0.0.0-dev"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          xcodebuild -project VectorLook.xcodeproj -scheme VectorLook -configuration Release \
+            -derivedDataPath build -quiet \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= build
+          APP=build/Build/Products/Release/VectorLook.app
+          codesign --verify --deep --strict "$APP"
+          lipo -info "$APP/Contents/MacOS/VectorLook"
+          ditto -c -k --keepParent "$APP" "VectorLook-$VERSION.zip"
+          shasum -a 256 "VectorLook-$VERSION.zip" | tee "VectorLook-$VERSION.zip.sha256"
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: VectorLook-${{ env.VERSION }}
+          path: VectorLook-*.zip*
+
+      - name: Publish release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Quick Look previews and Finder thumbnails for DXF and CorelDRAW (.cdr) files."
+            echo
+            echo "Install with Homebrew:"
+            echo
+            echo '    brew install --cask shripalmehta/tap/vectorlook'
+            echo
+            echo "The app isn't notarized, so macOS needs a one-time OK the first time. See the README."
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" "VectorLook-$VERSION.zip" "VectorLook-$VERSION.zip.sha256" \
+            --title "VectorLook $VERSION" --notes-file notes.md

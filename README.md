@@ -5,13 +5,41 @@ A small macOS app that adds:
 - **Spacebar previews** for `.dxf` and `.cdr` files in Finder, Mail, open dialogs and anywhere Quick Look works.
 - **Finder thumbnails** (icon view, gallery view, column previews) for the same files.
 
-Requires macOS 13 Ventura or newer and Xcode (free, from the App Store) to build.
-No Apple developer account is needed.
+Requires macOS 13 Ventura or newer.
 
-## Install
+## Install with Homebrew
 
 ```bash
-cd VectorLook
+brew install --cask shripalmehta/tap/vectorlook
+```
+
+Using the full name (`shripalmehta/tap/vectorlook`) adds the tap and marks the cask as
+trusted, which newer Homebrew versions require for third-party taps.
+
+### One-time Gatekeeper step
+
+VectorLook is free and isn't notarized by Apple (that needs a paid developer account), so
+macOS blocks it until you OK it once. Do **one** of these:
+
+- **Terminal:** `xattr -dr com.apple.quarantine /Applications/VectorLook.app`, then
+  `open /Applications/VectorLook.app`
+- **System Settings:** open VectorLook from Applications. When macOS says it can't verify
+  the app, go to **System Settings → Privacy & Security**, scroll down, click
+  **Open Anyway**, and confirm.
+
+Opening the app once registers the Quick Look extensions. After that, select a `.dxf` or
+`.cdr` in Finder and press Space.
+
+Update with `brew upgrade --cask vectorlook` (repeat the Gatekeeper step after each update).
+Uninstall with `brew uninstall --cask vectorlook`.
+
+## Build from source
+
+You need Xcode (free, from the App Store); no Apple developer account is needed.
+
+```bash
+git clone https://github.com/shripalmehta/vectorlook
+cd vectorlook
 ./build.sh
 ```
 
@@ -31,14 +59,9 @@ If previews don't appear:
    both extension lists and run `./build.sh` again (install XcodeGen with
    `brew install xcodegen` so the project is regenerated).
 
-You can also test from Terminal:
+You can also open a preview from Terminal with `qlmanage -p ~/path/diwali_01.dxf`.
 
-```bash
-qlmanage -p ~/path/diwali_01.dxf                  # preview window
-qlmanage -t -s 512 -o /tmp ~/path/diwali_01.dxf   # writes a thumbnail PNG to /tmp
-```
-
-To uninstall: delete `~/Applications/VectorLook.app` and run `qlmanage -r`.
+If you built from source, uninstall by deleting `~/Applications/VectorLook.app` and running `qlmanage -r`.
 
 ## What it shows
 
@@ -75,7 +98,8 @@ and Finder keeps the normal icon.
 ```
 project.yml                 XcodeGen spec (VectorLook.xcodeproj is generated from it)
 VectorLook.xcodeproj        ready to open in Xcode
-build.sh                    build + install + register
+build.sh                    build + install + register (from source)
+.github/workflows/          release build on version tags
 App/                        host app (a single info window) + UTI declarations
 PreviewExtension/           QLPreviewProvider → one-page PDF
 ThumbnailExtension/         QLThumbnailProvider → CoreGraphics drawing
@@ -93,8 +117,19 @@ swift run vlcheck diwali_01.dxf out.svg     # summary + SVG of what the preview 
 swift run vlcheck design.cdr thumb.bmp      # pull out a CDR's embedded preview
 ```
 
-## Sharing it with other Macs
+## Releasing a new version
 
-The build is signed "to run locally", which is fine on the Mac that built it. To hand the
-app to someone else, set your Apple Developer team in `project.yml` (`DEVELOPMENT_TEAM`,
-`CODE_SIGN_STYLE: Automatic`), archive in Xcode and notarize it.
+Push a version tag. GitHub Actions builds a universal (Apple silicon + Intel) app, zips it
+and attaches it to a GitHub release:
+
+```bash
+git tag v1.0.1 && git push origin v1.0.1
+```
+
+Then update `version` and `sha256` in `Casks/vectorlook.rb` in
+[shripalmehta/homebrew-tap](https://github.com/shripalmehta/homebrew-tap). The checksum is
+in the `.sha256` file attached to the release.
+
+The app is signed ad hoc, not with a paid Apple Developer ID, which is why the Gatekeeper
+step above is needed. With a developer account you could sign and notarize it and skip that
+step.
