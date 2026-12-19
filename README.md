@@ -13,8 +13,16 @@ Requires macOS 13 Ventura or newer.
 brew install --cask shripalmehta/tap/vectorlook
 ```
 
-Using the full name (`shripalmehta/tap/vectorlook`) adds the tap and marks the cask as
-trusted, which newer Homebrew versions require for third-party taps.
+Or add the tap once, then use the short name from then on:
+
+```bash
+brew tap shripalmehta/tap
+brew trust shripalmehta/tap
+brew install --cask vectorlook
+```
+
+(Newer Homebrew versions only install from taps you've trusted. The one-line command
+above trusts the cask for you.)
 
 ### One-time Gatekeeper step
 
