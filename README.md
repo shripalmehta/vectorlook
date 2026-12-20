@@ -1,3 +1,5 @@
+<p align="center"><img src="branding/vectorlook-icon-256.png" width="128" alt="VectorLook icon"></p>
+
 # VectorLook: Quick Look for DXF and CorelDRAW files
 
 A small macOS app that adds:
